@@ -1,0 +1,24 @@
+{
+  "name": "minecraftpannel",
+  "version": "1.0.0",
+  "description": "Un panel complet et moderne pour gérer des serveurs Minecraft, inspiré de Pterodactyl, développé avec **Node.js (TypeScript)** pour le backend et **React (TypeScript)** pour le frontend.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "build": "node scripts/build.js",
+    "install-deps": "node scripts/install.js",
+    "dev:win": "scripts\\dev.bat",
+    "dev:unix": "bash scripts/dev.sh",
+    "start": "npm run start --prefix core",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "react-dom": "^19.2.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  }
+}

@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int       @id @default(autoincrement())
+  username   String    @unique
+  email      String    @unique
+  password   String
+  role       String    @default("user")
+  totpSecret String?
+  groupId    Int?
+  oauthProviders String? // JSON string for connected OAuth providers
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  apiKeys    ApiKey[]
+  group      UserGroup? @relation(fields: [groupId], references: [id])
+  userPermissions UserPermission[]
+  connectedApps ConnectedApp[]
+}
+
+model UserGroup {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  color       String?  // hex color for UI
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+  permissions GroupPermission[]
+}
+
+model Permission {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  category    String   // e.g., "server", "user", "plugin", "backup"
+  createdAt   DateTime @default(now())
+  groupPermissions GroupPermission[]
+  userPermissions  UserPermission[]
+}
+
+model GroupPermission {
+  id           Int        @id @default(autoincrement())
+  groupId      Int
+  permissionId Int
+  granted      Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  group        UserGroup  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  
+  @@unique([groupId, permissionId])
+}
+
+model UserPermission {
+  id           Int        @id @default(autoincrement())
+  userId       Int
+  permissionId Int
+  granted      Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, permissionId])
+}
+
+model ApiKey {
+  id        Int      @id @default(autoincrement())
+  keyId     String   @unique
+  secret    String
+  name      String?
+  scopes    String   // comma-separated or JSON
+  userId    Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Node {
+  id        Int      @id @default(autoincrement())
+  name      String
+  ip        String
+  port      Int      @default(22)
+  meta      String?  // json string
+  isOnline  Boolean  @default(false)
+  role      String   @default("worker")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  servers   Server[]
+}
+
+model Server {
+  id         Int      @id @default(autoincrement())
+  name       String
+  nodeId     Int
+  type       String
+  status     String   @default("offline")
+  config     String?  // json
+  resources  String?  // json: {ram, disk}
+  properties String?  // json: server.properties settings
+  whitelist  String?  // json: array of whitelisted players
+  blacklist  String?  // json: array of blacklisted players
+  whitelistEnabled Boolean @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  node       Node     @relation(fields: [nodeId], references: [id])
+  backups    Backup[]
+}
+
+model Backup {
+  id         Int      @id @default(autoincrement())
+  serverId   Int
+  name       String
+  type       String   // "local", "cloud", "network"
+  status     String   @default("pending") // "pending", "running", "completed", "failed"
+  size       Int?     // backup size in bytes
+  path       String?  // local path or cloud identifier
+  config     String?  // json: backup configuration (SFTP, FTP, SSH, OAuth tokens)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  server     Server   @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+model Addon {
+  id        Int      @id @default(autoincrement())
+  name      String
+  version   String
+  enabled   Boolean  @default(true)
+  config    String?  // json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Log {
+  id        Int      @id @default(autoincrement())
+  level     String
+  message   String
+  meta      String?  // json
+  createdAt DateTime @default(now())
+}
+
+model AppSettings {
+  id                    Int      @id @default(autoincrement())
+  key                   String   @unique
+  value                 String   // JSON string for complex values
+  category              String   // "auth", "ui", "security", "backup", etc.
+  description           String?
+  updatedAt             DateTime @updatedAt
+}
+
+model ConnectedApp {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  provider     String   // "curseforge", "modrinth", "google", "microsoft", "github"
+  providerId   String?  // OAuth provider's user ID
+  accessToken  String
+  refreshToken String?
+  expiresAt    DateTime?
+  scope        String?  // OAuth scopes
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+}
